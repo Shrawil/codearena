@@ -12,10 +12,14 @@ if env_file.exists():
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
+# "local" runs submitted Python in a subprocess for local development only (NOT OS-isolated).
+# "fake" reads a '# verdict: XX' comment. "none" closes submissions (production default until sandboxed judge is ready).
+JUDGE_BACKEND = os.environ.get("DJANGO_JUDGE_BACKEND", "local" if DEBUG else "none")
+FAKE_JUDGE = JUDGE_BACKEND == "fake"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("DJANGO_CSRF_ORIGINS", "").split(",") if o]
 
-INSTALLED_APPS = [f"django.contrib.{a}" for a in ("admin", "auth", "contenttypes", "sessions", "messages", "staticfiles")] + ["accounts", "rounds"]
+INSTALLED_APPS = [f"django.contrib.{a}" for a in ("admin", "auth", "contenttypes", "sessions", "messages", "staticfiles")] + ["accounts", "rounds", "judging"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

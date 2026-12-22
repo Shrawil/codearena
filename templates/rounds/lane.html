@@ -1,23 +1,148 @@
-{% extends "base.html" %}{% block content %}<h1>{{ mode }}-minute lane</h1>
-<p><span id="clock"></span> {{ info.players }} joined.</p>
-{% if not info.joined %}<form method="post" action="{% url 'join' mode %}">{% csrf_token %}<button>Join</button></form>
-{% elif info.status == "waiting" %}<p>Waiting for a second player. Problems appear when the round starts.</p>{% endif %}
-{% for p in problems %}<article><h2>{{ p.title }}</h2><p>{{ p.statement|linebreaksbr }}</p></article>{% endfor %}
+{% extends "base.html" %}{% load static %}
+{% block title %}{{ mode }}-minute round · CodeArena{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="title-row">
+      <h1>{{ mode }}-minute round</h1>
+      <span class="badge {{ info.status }}">{{ info.status|title }}</span>
+    </div>
+    <p class="muted small"><span id="players" class="num">{{ info.players }}</span> joined{% if last %} · <a href="{% url 'results' last.pk %}">Last round results</a>{% endif %}</p>
+  </div>
+  <div class="clock-box">
+    <span id="clock"></span>
+    <div class="clock-meta" id="clock-label">{% if info.status == "running" %}remaining{% else %}starts at 2 players{% endif %}</div>
+  </div>
+</div>
+
+{% if not info.joined %}
+  <div class="panel empty-state">
+    <h2>Join this round</h2>
+    <p>{% if info.status == "running" %}This round is already in progress. If you join now, you will get the remaining time on the shared clock.{% else %}Once two players join, problems appear and the timer starts automatically.{% endif %}</p>
+    <div class="action-bar">
+      <form method="post" action="{% url 'join' mode %}">{% csrf_token %}<button>Join round</button></form>
+      <a href="{% url 'lobby' %}" class="muted small">Back to all rounds</a>
+    </div>
+  </div>
+{% elif info.status == "waiting" %}
+  <div class="panel empty-state">
+    <h2>Waiting for a second player</h2>
+    <p>You are in. As soon as another player joins, the problems will appear and the countdown will start automatically.</p>
+    <div class="action-bar">
+      <a href="{% url 'lobby' %}" class="btn secondary">View other rounds</a>
+    </div>
+  </div>
+{% endif %}
+
+{% if problems %}
+  <link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.css' %}">
+  <div class="lane-guide">
+    <span>
+      <strong>Run</strong> tests your code in the browser with custom input.
+      {% if judge_backend == "local" %}
+        <strong>Submit</strong> judges your Python code against hidden test cases (local dev mode).
+      {% elif judge_backend == "fake" %}
+        <strong>Submit</strong> is in practice mode (add <code># verdict: AC</code>, <code>WA</code>, <code>TLE</code>, or <code>RE</code>).
+      {% else %}
+        <strong>Submit</strong> is currently closed until the secure judge is ready.
+      {% endif %}
+    </span>
+    <span class="small"><code>Tab</code> indents · <code>Esc</code> exits editor</span>
+  </div>
+
+  {% if problems|length > 1 %}
+    <nav class="jump-links" aria-label="Problems in this round">
+      {% for p in problems %}
+        <a href="#problem-{{ p.pk }}" class="jump-link{% if p.solved %} solved{% endif %}">
+          <span class="mono">{{ forloop.counter }}.</span>
+          <span>{{ p.title }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+
+  {% for p in problems %}
+    <section class="problem-card" id="problem-{{ p.pk }}"><article>
+      <div class="problem-head">
+        <div class="problem-title">
+          <span class="problem-index">#{{ forloop.counter }}</span>
+          <h2>{{ p.title }}</h2>
+        </div>
+        <div class="problem-meta">
+          <span class="mono">{{ p.time_limit_s }} s · {{ p.memory_limit_mb }} MB</span>
+          {% if p.solved %}
+            <span class="badge ac">Solved</span>
+          {% elif p.latest_verdict %}
+            <span class="badge {{ p.latest_verdict|lower }}">{{ p.latest_label }}</span>
+          {% else %}
+            <span class="badge">Not attempted</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="problem-body">
+        <p class="statement">{{ p.statement|linebreaksbr }}</p>
+
+        <form method="post" action="{% url 'submit' mode p.pk %}">{% csrf_token %}
+          <div class="field-label">
+            <span>Solution (Python)</span>
+            <span class="hint">Draft saved in browser</span>
+          </div>
+          <textarea name="code" rows="10" aria-label="Python code for {{ p.title }}" data-draft="{{ info.round }}-{{ p.pk }}"></textarea>
+
+          <label class="io-label">Input for Run (optional)
+            <textarea data-input rows="3" placeholder="Enter sample stdin here to test with Run"></textarea>
+          </label>
+
+          <div class="form-actions">
+            <button type="button" class="secondary" data-run>Run</button>
+            <button type="submit">Submit solution</button>
+          </div>
+
+          <pre role="status" data-output hidden></pre>
+        </form>
+
+        {% if p.mine %}
+          <div class="sub-history">
+            <div class="sub-history-title">Your submissions</div>
+            <ul class="sub-list">
+              {% for s in p.mine %}
+                <li>
+                  <span class="sub-time">{{ s.received_at|date:"H:i:s" }}</span>
+                  <span class="badge {{ s.verdict|lower }}">{{ s.get_verdict_display }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+    </article></section>
+  {% endfor %}
+
+  <script src="{% static 'vendor/codemirror/codemirror.js' %}"></script>
+  <script src="{% static 'vendor/codemirror/python.js' %}"></script>
+  <script src="{% static 'editor.js' %}?v=3"></script>
+{% endif %}
+
 {{ info|json_script:"info" }}
 <script>
 const start = JSON.parse(document.getElementById("info").textContent);
 const end = start.left === null ? null : Date.now() + start.left * 1000;
 function tick() {
   const s = end === null ? null : Math.max(0, Math.ceil((end - Date.now()) / 1000));
-  document.getElementById("clock").textContent = s === null ? "Not started." : Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " left.";
+  document.getElementById("clock").textContent = s === null
+    ? "--:--"
+    : String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
 }
 async function poll() {
   try {
     const r = await fetch("{% url 'lane_state' mode %}");
     const now = await r.json();
-    if (["round", "status", "players", "joined"].some(k => now[k] !== start[k])) return location.reload();
+    if (["round", "status", "joined"].some(k => now[k] !== start[k])) return location.reload();
+    document.getElementById("players").textContent = now.players;
   } catch (e) { /* offline: try again */ }
   setTimeout(poll, 5000);
 }
 tick(); setInterval(tick, 500); poll();
-</script>{% endblock %}
+</script>
+{% endblock %}

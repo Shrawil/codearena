@@ -1,3 +1,32 @@
-{% extends "base.html" %}{% block content %}<h1>Rounds</h1>
-{% for l in lanes %}<section class="lane"><div><strong>{{ l.mode }} minutes</strong><br>{{ l.count }} problems, {{ l.status }}, {{ l.players }} joined</div>
-{% if l.joined %}<a href="{% url 'lane' l.mode %}">Open round</a>{% else %}<form method="post" action="{% url 'join' l.mode %}">{% csrf_token %}<button>Join</button></form>{% endif %}</section>{% endfor %}{% endblock %}
+{% extends "base.html" %}
+{% block title %}Rounds · CodeArena{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Rounds</h1>
+    <p class="muted small">Choose a duration. Each round starts automatically once 2 players join.</p>
+  </div>
+</div>
+
+<div class="lanes">
+  {% for l in lanes %}
+    <section class="lane">
+      <div class="lane-info">
+        <div class="lane-title">
+          <span>{{ l.mode }} min</span>
+          <span class="badge {{ l.status }}">{{ l.status|title }}</span>
+          {% if l.joined %}<span class="badge ac">Joined</span>{% endif %}
+        </div>
+        <div class="lane-meta">
+          {{ l.count }} problems · <span class="num">{{ l.players }}</span> joined{% if l.status == "running" and l.left is not None %} · in progress{% endif %}
+        </div>
+      </div>
+      {% if l.joined %}
+        <a href="{% url 'lane' l.mode %}" class="btn secondary">Open round</a>
+      {% else %}
+        <form method="post" action="{% url 'join' l.mode %}">{% csrf_token %}<button>Join</button></form>
+      {% endif %}
+    </section>
+  {% endfor %}
+</div>
+{% endblock %}

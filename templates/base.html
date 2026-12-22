@@ -1,9 +1,35 @@
 {% load static %}<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CodeArena</title><link rel="stylesheet" href="{% static 'app.css' %}"></head>
-<body><header><a href="{% url 'dashboard' %}" class="brand">CodeArena</a><nav>
-{% if user.is_authenticated %}<a href="{% url 'lobby' %}">Rounds</a><a href="{% url 'username' %}">Username</a>
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
-{% else %}<a href="{% url 'login' %}">Log in</a> <a href="{% url 'register' %}">Register</a>{% endif %}
-</nav></header><main>{% for m in messages %}<p role="status" class="note">{{ m }}</p>{% endfor %}
-{% block content %}{% endblock %}</main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CodeArena{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'app.css' %}?v=2">
+</head>
+<body data-user="{{ user.pk }}">
+  <header>
+    <div class="header-inner">
+      <a href="{% url 'dashboard' %}" class="brand">CodeArena</a>
+      <nav>
+        {% if user.is_authenticated %}
+          <a href="{% url 'dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} class="active"{% endif %}>Dashboard</a>
+          <a href="{% url 'lobby' %}"{% if request.resolver_match.url_name == 'lobby' or request.resolver_match.url_name == 'lane' %} class="active"{% endif %}>Rounds</a>
+          <a href="{% url 'username' %}"{% if request.resolver_match.url_name == 'username' %} class="active"{% endif %}>{{ user.username|default:"Set username" }}</a>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
+        {% else %}
+          <a href="{% url 'login' %}"{% if request.resolver_match.url_name == 'login' %} class="active"{% endif %}>Log in</a>
+          <a href="{% url 'register' %}" class="btn">Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main{% block main_class %}{% endblock %}>
+    {% if messages %}
+      <div class="messages">
+        {% for m in messages %}<p role="status" class="note {{ m.tags }}">{{ m }}</p>{% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

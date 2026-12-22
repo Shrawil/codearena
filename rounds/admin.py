@@ -10,7 +10,8 @@ class TestInline(admin.TabularInline):
 
 @admin.register(Problem)
 class ProblemAdmin(admin.ModelAdmin):
-    list_display = ("title", "is_active")
+    list_display = ("title", "is_active", "appeared")
+    list_filter = ("is_active", "appeared")
     inlines = [TestInline]
 
 

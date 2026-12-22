@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ round.mode }}-minute results · CodeArena{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ round.mode }}-minute results</h1>
+    <p class="muted small">Round <span class="mono">#{{ round.pk }}</span> · Ranked by problems solved, then fastest last solve.</p>
+  </div>
+  <a href="{% url 'lobby' %}" class="btn secondary">Back to rounds</a>
+</div>
+
+{% if not round.settled %}
+  <div class="note warning">Submissions are still being judged. Refresh in a moment for final standings.</div>
+{% else %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="r" style="width: 4.5rem;">Rank</th>
+          <th>Player</th>
+          <th class="r">Solved</th>
+          <th class="r">Last solve</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+          <tr{% if r.user.pk == user.pk %} class="is-me"{% endif %}>
+            <td class="r mono">{% if r.rank %}{{ r.rank }}{% else %}–{% endif %}</td>
+            <td>{% if r.user.username %}{{ r.user.username }}{% else %}Player {{ r.user.pk }}{% endif %}{% if r.user.pk == user.pk %} <span class="muted small">(you)</span>{% endif %}</td>
+            <td class="r mono">{{ r.solved }}</td>
+            <td class="r mono">{% if r.solved %}{{ r.seconds|floatformat:0 }} s{% else %}–{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+
+{% if mine %}
+  <section class="section">
+    <div class="section-head">
+      <h2>Your submissions</h2>
+      <span class="muted small">Click a row to view code</span>
+    </div>
+    {% for s in mine %}
+      <details class="sub-code">
+        <summary>
+          <span><strong>{{ s.problem.title }}</strong> <span class="muted mono small">{{ s.received_at|date:"H:i:s" }}</span></span>
+          <span class="badge {{ s.verdict|lower }}">{{ s.get_verdict_display }}</span>
+        </summary>
+        <pre>{{ s.code }}</pre>
+      </details>
+    {% endfor %}
+  </section>
+{% endif %}
+{% endblock %}

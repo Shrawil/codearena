@@ -1,2 +1,16 @@
-{% extends "base.html" %}{% block content %}<h1>{{ title }}</h1>
-<form method="post" class="stack">{% csrf_token %}{{ form.as_p }}<button>{{ button }}</button></form>{% endblock %}
+{% extends "base.html" %}
+{% block title %}{{ title }} · CodeArena{% endblock %}
+{% block main_class %} class="narrow"{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <h1>{{ title }}</h1>
+  <form method="post" class="stack">{% csrf_token %}{{ form.as_p }}<button>{{ button }}</button></form>
+</div>
+{% if request.resolver_match.url_name == "login" %}
+  <p class="form-footer">New to CodeArena? <a href="{% url 'register' %}">Create an account</a></p>
+{% elif request.resolver_match.url_name == "register" %}
+  <p class="form-footer">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+{% elif request.resolver_match.url_name == "username" %}
+  <p class="form-footer"><a href="{% url 'dashboard' %}">Back to dashboard</a></p>
+{% endif %}
+{% endblock %}

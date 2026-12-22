@@ -11,6 +11,7 @@ login_view = LoginView.as_view(template_name="accounts/form.html", authenticatio
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("rounds/", include("rounds.urls")),
+    path("streak/cover/", views.cover, name="cover"),
     path("register/", views.register, name="register"),
     path("username/", views.username, name="username"),
     path("login/", limit_posts()(login_view), name="login"),

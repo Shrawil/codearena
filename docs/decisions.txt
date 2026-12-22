@@ -12,3 +12,16 @@ the round starts; problems are hidden while waiting.
 Technical: "connected" = seen on the lane page in the last 90 s; rounds advance when a request arrives
 (no background worker); problems are picked at random when a round starts.
 Not yet: maintenance mode, ban checks, admin start/kick.
+
+Step 2: fake judge (DEBUG only, never executes code); CodeMirror 5.65.16 vendored; code limit 20,000 chars;
+submitting requires the lane to be your active one. Drafts are kept in the browser.
+
+Step 3. PROVISIONAL, owner to confirm (SRS items 4, 5, 8): a Save keeps the streak without adding a day;
+Saves can't be spent unless they cover every missed day; per-round results only (no global leaderboard or runner-up).
+Technical: a round counts for the server day of the user's first accepted submission.
+
+Run button: Pyodide 0.26.4 in a Web Worker (CDN, needs internet). Own browser only, never used for verdicts.
+Local-dev judge (22 Dec 2026): JUDGE_BACKEND defaults to "local" when DEBUG=1 ("none" in production).
+Executes Python in an isolated-mode subprocess (-I -S) with sanitized env, per-test timeout, output cap,
+and Windows Job Object / POSIX RLIMIT_AS memory cap. FIFO queue judged outside the DB write lock.
+WARNING: not OS-isolated from local files/network; do not enable "local" for untrusted public users.

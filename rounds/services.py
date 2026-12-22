@@ -2,6 +2,7 @@ import random
 from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
+from .scoring import settle
 from .models import MODES, Participation, Problem, Round
 
 CONNECTED = timedelta(seconds=90)
@@ -15,13 +16,36 @@ def open_round(mode):
     return Round.objects.select_for_update().exclude(status="finished").get_or_create(mode=mode)[0]
 
 
+def _pick_problems(needed):
+    """Pick `needed` random distinct problems without repeats until every eligible problem has appeared once."""
+    eligible = list(
+        Problem.objects.select_for_update()
+        .filter(is_active=True, tests__isnull=False)
+        .values_list("id", "appeared")
+        .distinct()
+    )
+    if len(eligible) < needed:
+        return None
+    all_ids = [pid for pid, _ in eligible]
+    unseen = [pid for pid, appeared in eligible if not appeared]
+    if len(unseen) >= needed:
+        picked = random.sample(unseen, needed)
+    else:
+        picked = list(unseen)
+        Problem.objects.filter(pk__in=all_ids).update(appeared=False)
+        remaining_pool = [pid for pid in all_ids if pid not in picked]
+        picked.extend(random.sample(remaining_pool, needed - len(picked)))
+    Problem.objects.filter(pk__in=picked).update(appeared=True)
+    return picked
+
+
 def _start_if_ready(round_, now):
     if round_.status != "waiting" or round_.participants.count() < 2:
         return
-    ids = list(Problem.objects.filter(is_active=True, tests__isnull=False).values_list("id", flat=True).distinct())
-    if len(ids) < MODES[round_.mode]:
+    picked = _pick_problems(MODES[round_.mode])
+    if picked is None:
         return
-    round_.problems.set(random.sample(ids, MODES[round_.mode]))
+    round_.problems.set(picked)
     round_.status, round_.started_at = "running", now
     round_.ends_at = now + timedelta(minutes=round_.mode)
     round_.save()
@@ -37,6 +61,7 @@ def finish(round_id):
     now = timezone.now()
     old.status, old.ends_at = "finished", min(old.ends_at, now)
     old.save()
+    settle(old.pk)
     movers = list(old.participants.filter(active=True, last_seen__gte=now - CONNECTED))
     old.participants.update(active=False)
     new = open_round(old.mode)

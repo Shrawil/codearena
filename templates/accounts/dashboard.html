@@ -1,4 +1,61 @@
-{% extends "base.html" %}{% block content %}<h1>{{ user.username|default:"Welcome" }}</h1>
-{% if not user.username %}<p><a href="{% url 'username' %}">Choose a username</a> so other players can recognise you.</p>{% endif %}
-<dl><dt>Email</dt><dd>{{ user.email }}</dd><dt>Server time</dt><dd>{{ now|date:"d M Y, H:i T" }}</dd></dl>
-<p><a href="{% url 'lobby' %}">Go to rounds</a></p>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Dashboard · CodeArena{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ user.username|default:"Welcome" }}</h1>
+    <p class="muted small">{{ user.email }}{% if not user.username %} · <a href="{% url 'username' %}">Choose a username</a>{% endif %}</p>
+  </div>
+  <div class="muted small num">Server time: {{ now|date:"d M Y, H:i T" }}</div>
+</div>
+
+{% if missed %}
+  <div class="note warning alert-row">
+    <span>You missed {{ missed }} day{{ missed|pluralize }}. Cover them before your next round to keep your streak.</span>
+    <form method="post" action="{% url 'cover' %}">{% csrf_token %}<button class="secondary">Use {{ missed }} Streak Save{{ missed|pluralize }}</button></form>
+  </div>
+{% endif %}
+
+<dl class="stats-grid">
+  <div class="stat-card">
+    <dt>Streak</dt>
+    <dd>{{ streak }} <span>day{{ streak|pluralize }}</span></dd>
+  </div>
+  <div class="stat-card">
+    <dt>Streak Saves</dt>
+    <dd>{{ stats.saves }}</dd>
+  </div>
+  <div class="stat-card">
+    <dt>Wins</dt>
+    <dd>{{ stats.wins }}</dd>
+  </div>
+  <div class="stat-card">
+    <dt>Rounds played</dt>
+    <dd>{{ stats.participations }}</dd>
+  </div>
+  <div class="stat-card">
+    <dt>Problems solved</dt>
+    <dd>{{ stats.solved }}</dd>
+  </div>
+</dl>
+
+<div class="action-bar">
+  <a href="{% url 'lobby' %}" class="btn">Browse rounds</a>
+</div>
+
+{% if recent %}
+  <section class="section">
+    <div class="section-head">
+      <h2>Recent rounds</h2>
+    </div>
+    <ul class="list-rows">
+      {% for r in recent %}
+        <li>
+          <span><strong>{{ r.mode }}-minute round</strong> <span class="muted mono small">#{{ r.pk }}</span></span>
+          <a href="{% url 'results' r.pk %}" class="small">View results</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+{% endblock %}

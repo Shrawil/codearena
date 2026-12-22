@@ -11,6 +11,7 @@ class Problem(models.Model):
     time_limit_ms = models.PositiveIntegerField(default=2000)
     memory_limit_mb = models.PositiveIntegerField(default=256)
     is_active = models.BooleanField(default=True)
+    appeared = models.BooleanField(default=False)
 
     def __str__(self):
         return self.title
@@ -32,6 +33,7 @@ class Round(models.Model):
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.WAITING)
     started_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
+    settled = models.BooleanField(default=False)
     problems = models.ManyToManyField(Problem, blank=True)
 
     class Meta:
@@ -51,3 +53,13 @@ class Participation(models.Model):
             models.UniqueConstraint(fields=["round", "user"], name="one_entry_per_round"),
             models.UniqueConstraint(fields=["user"], condition=Q(active=True), name="one_active_lane"),
         ]
+
+
+class Stats(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="stats")
+    wins = models.PositiveIntegerField(default=0)
+    participations = models.PositiveIntegerField(default=0)
+    solved = models.PositiveIntegerField(default=0)
+    streak = models.PositiveIntegerField(default=0)
+    saves = models.PositiveIntegerField(default=0)
+    last_day = models.DateField(null=True, blank=True)

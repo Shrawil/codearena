@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.utils import timezone
 from accounts.models import User
 from . import services
-from .models import Participation, Round
+from .models import Participation, Problem, Round
 
 
 class RoundTests(TestCase):
@@ -73,3 +73,44 @@ class RoundTests(TestCase):
         data = self.client.get("/rounds/10/state/").json()
         self.assertNotEqual(data["round"], round_.pk)
         self.assertTrue(data["joined"])
+
+    def test_problems_do_not_repeat_until_full_cycle(self):
+        # Use exactly 10 active problems so 5 rounds of mode 10 (2 each) cover all 10 without repeats.
+        keep = list(Problem.objects.order_by("id").values_list("id", flat=True)[:10])
+        Problem.objects.exclude(pk__in=keep).update(is_active=False)
+        Problem.objects.update(appeared=False)
+
+        seen_first_cycle = []
+        for i in range(5):
+            r = self.start(10)
+            ids = list(r.problems.values_list("id", flat=True))
+            self.assertEqual(len(ids), 2)
+            seen_first_cycle.extend(ids)
+            if i < 4:
+                Participation.objects.filter(round=r).update(active=False)
+                services.finish(r.pk)
+
+        self.assertEqual(len(seen_first_cycle), 10)
+        self.assertEqual(set(seen_first_cycle), set(keep))
+        self.assertFalse(Problem.objects.filter(pk__in=keep, appeared=False).exists())
+
+        # Next round resets the cycle and marks only the newly picked 2 as appeared.
+        Participation.objects.filter(round=r).update(active=False)
+        services.finish(r.pk)
+        r6 = self.start(10)
+        r6_ids = set(r6.problems.values_list("id", flat=True))
+        self.assertEqual(len(r6_ids), 2)
+        self.assertEqual(set(Problem.objects.filter(pk__in=keep, appeared=True).values_list("id", flat=True)), r6_ids)
+
+    def test_problem_cycle_wraparound_uses_unseen_first_without_duplicates(self):
+        keep = list(Problem.objects.order_by("id").values_list("id", flat=True)[:10])
+        Problem.objects.exclude(pk__in=keep).update(is_active=False)
+        Problem.objects.filter(pk__in=keep[:9]).update(appeared=True)
+        Problem.objects.filter(pk=keep[9]).update(appeared=False)
+
+        r = self.start(15)  # needs 3, only 1 unseen left
+        picked = list(r.problems.values_list("id", flat=True))
+        self.assertEqual(len(picked), 3)
+        self.assertEqual(len(set(picked)), 3)
+        self.assertIn(keep[9], picked)
+        self.assertEqual(set(Problem.objects.filter(pk__in=keep, appeared=True).values_list("id", flat=True)), set(picked))
