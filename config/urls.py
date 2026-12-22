@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.views import LoginView, LogoutView
-from django.urls import path
+from django.urls import include, path
 from accounts import views
 from accounts.forms import LoginForm
 from accounts.ratelimit import limit_posts
@@ -10,6 +10,7 @@ login_view = LoginView.as_view(template_name="accounts/form.html", authenticatio
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("rounds/", include("rounds.urls")),
     path("register/", views.register, name="register"),
     path("username/", views.username, name="username"),
     path("login/", limit_posts()(login_view), name="login"),

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CodeArena</title><link rel="stylesheet" href="{% static 'app.css' %}"></head>
 <body><header><a href="{% url 'dashboard' %}" class="brand">CodeArena</a><nav>
-{% if user.is_authenticated %}<a href="{% url 'username' %}">Username</a>
+{% if user.is_authenticated %}<a href="{% url 'lobby' %}">Rounds</a><a href="{% url 'username' %}">Username</a>
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
 {% else %}<a href="{% url 'login' %}">Log in</a> <a href="{% url 'register' %}">Register</a>{% endif %}
 </nav></header><main>{% for m in messages %}<p role="status" class="note">{{ m }}</p>{% endfor %}

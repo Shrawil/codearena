@@ -8,3 +8,5 @@
     python manage.py createsuperuser
     python manage.py runserver
 Tests: `python manage.py test`
+
+Sample problems: `python manage.py seed_problems`

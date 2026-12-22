@@ -1,4 +1,4 @@
 {% extends "base.html" %}{% block content %}<h1>{{ user.username|default:"Welcome" }}</h1>
-{% if not user.username %}<p><a href="{% url 'username' %}">Choose a username</a> before your first round.</p>{% endif %}
+{% if not user.username %}<p><a href="{% url 'username' %}">Choose a username</a> so other players can recognise you.</p>{% endif %}
 <dl><dt>Email</dt><dd>{{ user.email }}</dd><dt>Server time</dt><dd>{{ now|date:"d M Y, H:i T" }}</dd></dl>
-<p>Rounds aren’t open yet.</p>{% endblock %}
+<p><a href="{% url 'lobby' %}">Go to rounds</a></p>{% endblock %}

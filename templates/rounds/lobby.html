@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}<h1>Rounds</h1>
+{% for l in lanes %}<section class="lane"><div><strong>{{ l.mode }} minutes</strong><br>{{ l.count }} problems, {{ l.status }}, {{ l.players }} joined</div>
+{% if l.joined %}<a href="{% url 'lane' l.mode %}">Open round</a>{% else %}<form method="post" action="{% url 'join' l.mode %}">{% csrf_token %}<button>Join</button></form>{% endif %}</section>{% endfor %}{% endblock %}

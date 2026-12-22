@@ -6,3 +6,9 @@ server time zone Asia/Kolkata.
 Known limitations: rate limit is per-process; no password reset or email verification (not in SRS);
 production database not yet configured.
 Open: SRS section 6 items 2-10.
+
+Step 1 (rounds). PROVISIONAL, owner to confirm (SRS open item 3): the first player's clock starts when
+the round starts; problems are hidden while waiting.
+Technical: "connected" = seen on the lane page in the last 90 s; rounds advance when a request arrives
+(no background worker); problems are picked at random when a round starts.
+Not yet: maintenance mode, ban checks, admin start/kick.

@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block content %}<h1>{{ mode }}-minute lane</h1>
+<p><span id="clock"></span> {{ info.players }} joined.</p>
+{% if not info.joined %}<form method="post" action="{% url 'join' mode %}">{% csrf_token %}<button>Join</button></form>
+{% elif info.status == "waiting" %}<p>Waiting for a second player. Problems appear when the round starts.</p>{% endif %}
+{% for p in problems %}<article><h2>{{ p.title }}</h2><p>{{ p.statement|linebreaksbr }}</p></article>{% endfor %}
+{{ info|json_script:"info" }}
+<script>
+const start = JSON.parse(document.getElementById("info").textContent);
+const end = start.left === null ? null : Date.now() + start.left * 1000;
+function tick() {
+  const s = end === null ? null : Math.max(0, Math.ceil((end - Date.now()) / 1000));
+  document.getElementById("clock").textContent = s === null ? "Not started." : Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " left.";
+}
+async function poll() {
+  try {
+    const r = await fetch("{% url 'lane_state' mode %}");
+    const now = await r.json();
+    if (["round", "status", "players", "joined"].some(k => now[k] !== start[k])) return location.reload();
+  } catch (e) { /* offline: try again */ }
+  setTimeout(poll, 5000);
+}
+tick(); setInterval(tick, 500); poll();
+</script>{% endblock %}
