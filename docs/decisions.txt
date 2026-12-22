@@ -1,0 +1,8 @@
+Approved by owner (22 Dec 2026): SRS v0.2 (one lane per mode, auto carry-over of connected users,
+one active lane per user, shared end time, pre-deadline submissions count). Claude builds, owner reviews.
+No infrastructure budget: fake judge first, then local VM, later possibly Azure for Students.
+Technical (reversible): email login; username 3-20 [A-Za-z0-9_], unique ignoring case, editable;
+server time zone Asia/Kolkata.
+Known limitations: rate limit is per-process; no password reset or email verification (not in SRS);
+production database not yet configured.
+Open: SRS section 6 items 2-10.
