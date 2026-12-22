@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from .forms import RegisterForm, UsernameForm
+from .models import User
 from .ratelimit import limit_posts
 
 
@@ -20,7 +21,7 @@ def register(request):
 
 @login_required
 def username(request):
-    form = UsernameForm(request.POST or None, instance=type(request.user).objects.get(pk=request.user.pk))
+    form = UsernameForm(request.POST or None, instance=User.objects.get(pk=request.user.pk))
     if form.is_valid():
         form.save()
         messages.success(request, "Username saved.")
